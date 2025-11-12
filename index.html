@@ -1,0 +1,921 @@
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Network Throughput Simulation Platform</title>
+  <style>
+    :root {
+      --color-bg: #0a1530;
+      --color-surface: rgba(11, 55, 120, 0.26);
+      --color-surface-2: rgba(14, 70, 150, 0.22);
+      --color-text: #e9f2ff;
+      --color-text-muted: #b7c7e6;
+      --color-border: #3a77d8;
+      --color-primary: #3a5ed8;
+      --color-primary-600: #2f51c4;
+      --color-primary-700: #2948af;
+      --shadow-1: 0 10px 30px rgba(0, 38, 102, 0.35);
+      --radius-4: 4px;
+      --radius-6: 6px;
+      --radius-8: 10px;
+      --space-4: 4px;
+      --space-6: 6px;
+      --space-8: 8px;
+      --space-10: 10px;
+      --space-12: 12px;
+      --space-16: 16px;
+      --space-18: 18px;
+      --space-20: 20px;
+      --space-22: 22px;
+      --space-24: 24px;
+      --space-30: 30px;
+      --focus-ring: 0 0 0 3px rgba(58,94,216,0.45);
+      --table-bg: rgba(5,14,32,0.75);
+      --table-th-bg: rgba(11,40,92,0.75);
+      --table-row-even-bg: rgba(7,25,58,0.75);
+      --param-input-width: 160px;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      background:
+        /* header glow bar */
+        radial-gradient(140% 40% at 50% 0%, rgba(90,140,255,0.45) 0%, rgba(90,140,255,0.22) 35%, rgba(10,22,44,0.0) 70%),
+        /* subtle vignette around edges */
+        radial-gradient(120% 90% at 50% 50%, rgba(0,0,0,0.0) 60%, rgba(6,18,44,0.28) 100%),
+        /* soft vertical depth */
+        linear-gradient(180deg, rgba(6,18,44,0.18) 0%, rgba(6,18,44,0.08) 50%, rgba(6,18,44,0.18) 100%),
+        url('twin2-fixed.jpg') center / cover no-repeat fixed;
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      color: var(--color-text);
+      font-family: "微软雅黑", Arial, sans-serif;
+    }
+    body {
+      min-height: 100svh;
+      box-sizing: border-box;
+      font-size: 21px; /* larger base font for readability */
+    }
+    .main {
+      display: grid;
+      grid-template-columns: 2.2fr 2.2fr 1fr; /* curve, curve, parameter */
+      grid-template-rows: minmax(410px, 1fr) 460px; /* slightly shrink top, enlarge bottom */
+      gap: var(--space-20);
+      padding: var(--space-30);
+      min-height: 100vh;
+      box-sizing: border-box;
+    }
+
+    .panel-parameter {
+      background: var(--color-surface);
+      color: var(--color-text);
+      border-radius: var(--radius-8);
+      padding: var(--space-16) var(--space-24);
+      grid-column: 3 / 4; /* right small column */
+      grid-row: 1 / 3;   /* span both rows to bottom */
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+      box-sizing: border-box;
+      box-shadow: var(--shadow-1), 0 0 0 2px rgba(185,225,255,0.7) inset, 0 0 22px rgba(120,180,255,0.35);
+      border: 3px solid rgba(155, 205, 255, 0.95);
+      backdrop-filter: blur(12px) saturate(140%);
+      position: relative;
+      max-height: 100%;
+      overflow: auto;
+    }
+    .panel-parameter h3 {
+      margin: 0 12px var(--space-24) 12px;
+      font-size: 1.75rem;
+      font-weight: 800;
+      width: calc(100% - 24px);
+      text-align: center;
+      display: inline-flex;
+      align-items: center;
+      align-self: center;
+      justify-content: center;
+      padding: 10px 22px;
+      border-radius: 14px;
+      color: #f2f7ff;
+      color: #ffffff;
+      -webkit-text-fill-color: initial; background-image: none; -webkit-background-clip: initial; background-clip: initial;
+      border: 1px solid rgba(185,225,255,0.7);
+      box-shadow: 0 6px 16px rgba(18,40,90,0.25), inset 0 0 16px rgba(150,205,255,0.35);
+      text-shadow: 0 2px 4px rgba(10,20,45,0.55);
+      font-family: "Segoe UI", "微软雅黑", Arial, sans-serif;
+    }
+
+    .form-vertical {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+      gap: 28px; /* larger vertical spacing between groups */
+    }
+    .form-section {
+      width: 100%;
+    }
+    .section-title {
+      width: 100%;
+      margin: 0 0 var(--space-8) 0;
+      color: #ffffff;
+      -webkit-text-fill-color: initial; background-image: none; -webkit-background-clip: initial; background-clip: initial;
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .room-group-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 14px; /* more spacing between individual fields */
+      width: 100%;
+    }
+    .room-group-fields label {
+      display: flex;
+      align-items: center;
+      gap: var(--space-10);
+      font-size: 1rem;
+      width: 100%;
+    }
+    .input-label {
+      display: inline-block;
+      width: 110px;
+      text-align: left;
+      color: var(--color-text);
+      font-size: 1.125rem;
+      opacity: 0.95;
+    }
+    .param-input input, input[type="number"], .param-select {
+      height: 38px;
+      padding: 0 var(--space-8);
+      border-radius: var(--radius-6);
+      border: 1px solid var(--color-border);
+      background: var(--color-surface-2);
+      color: var(--color-text);
+      font-size: 1.125rem;
+      text-align: center;
+      font-weight: 700;
+      outline: none;
+      transition: box-shadow .15s ease, border-color .15s ease, background .2s ease;
+    }
+    .panel-parameter input[type="number"], .panel-parameter .param-select { width: var(--param-input-width); box-sizing: border-box; }
+    .param-input input[readonly], input[type="number"][readonly] {
+      opacity: 0.9;
+    }
+    .param-select {
+      width: var(--param-input-width);
+      cursor: pointer;
+    }
+    .param-select option {
+      background: var(--color-surface);
+      color: var(--color-text);
+    }
+    #RoomType, #RoomType option {
+      font-weight: 700;
+    }
+
+    .param-input input:focus-visible,
+    input[type="number"]:focus-visible,
+    .param-select:focus-visible,
+    button:focus-visible {
+      box-shadow: var(--focus-ring);
+      border-color: var(--color-primary);
+    }
+
+    .btns {
+      margin-top: auto; /* push buttons to the bottom of Parameter panel */
+      margin-bottom: var(--space-24);
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      gap: var(--space-18);
+    }
+    .btns button {
+      font-size: 1.125rem;
+      padding: 10px 28px;
+      min-width: 120px; /* equal visual width */
+      background: var(--color-primary);
+      color: #fff;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-6);
+      cursor: pointer;
+      transition: background .15s ease, transform .05s ease, box-shadow .15s ease;
+      will-change: transform;
+    }
+    .btns button:hover { background: var(--color-primary-600); }
+    .btns button:active { transform: translateY(1px); background: var(--color-primary-700); }
+
+    /* Fixed colors for Start/Close */
+    .btns .btn-start { background: #3a5ed8; border-color: rgba(0,0,0,0.15); }
+    .btns .btn-start:hover { background: #2f51c4; }
+    .btns .btn-start:active { background: #2948af; }
+
+    .btns .btn-close { background: #4a4a8a; border-color: rgba(0,0,0,0.15); }
+    .btns .btn-close:hover { background: #43437d; }
+    .btns .btn-close:active { background: #3b3b70; }
+    .btns button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    
+
+    
+
+    .loading {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-10);
+      color: var(--color-text-muted);
+      font-size: 0.95rem;
+    }
+    .spinner {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 3px solid rgba(255,255,255,0.18);
+      border-top-color: var(--color-primary);
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .right-area { display: contents; }
+    .top-row {
+      grid-column: 1 / 3; /* align with curve width */
+      grid-row: 2 / 3;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-20);
+      min-height: 420px; /* larger bottom media panels */
+      min-width: 0;
+    }
+    .panel {
+      background: var(--color-surface);
+      color: var(--color-text);
+      border-radius: var(--radius-8);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+      min-height: 0;
+      box-sizing: border-box;
+      padding: 0 var(--space-10);
+      overflow: hidden;
+      border: 3px solid rgba(155, 205, 255, 0.95);
+      box-shadow: var(--shadow-1), 0 0 0 2px rgba(185,225,255,0.7) inset, 0 0 22px rgba(120,180,255,0.35);
+      backdrop-filter: blur(12px) saturate(140%);
+    }
+    /* Generic panel titles (NETWORK / TEST / PARAMETER) - text with underline swoosh */
+    .panel h3 {
+      margin: 8px 12px var(--space-18) 12px;
+      font-size: 1.85rem;
+      font-weight: 800;
+      width: calc(100% - 24px);
+      text-align: center;
+      flex-shrink: 0;
+      text-transform: uppercase;
+      letter-spacing: 1.3px;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      align-self: center;
+      justify-content: center;
+      padding: 0 0 18px 0; /* 给底纹留出空间，避免侵入下方内容 */
+      color: #ffffff;
+      -webkit-text-fill-color: initial; background-image: none; -webkit-background-clip: initial; background-clip: initial;
+      text-shadow: 0 2px 4px rgba(10,20,45,0.55);
+      font-family: "Segoe UI", "微软雅黑", Arial, sans-serif;
+    }
+    /* center NETWORK/TEST titles and push slightly down */
+    .top-row .panel h3 { margin: 12px auto 0 auto; width: calc(100% - 24px); }
+    /* decorative underline swoosh under titles */
+    .panel h3:after { 
+      content: ""; position: absolute; left: 12px; right: 12px; height: 18px; top: calc(100% - 18px);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 18' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g1' x1='0' y1='0' x2='100' y2='0' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='rgba(80,170,255,0)'/%3E%3Cstop offset='0.5' stop-color='rgba(80,170,255,1)'/%3E%3Cstop offset='1' stop-color='rgba(80,170,255,0)'/%3E%3C/linearGradient%3E%3ClinearGradient id='g2' x1='0' y1='0' x2='100' y2='0' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='rgba(255,255,255,0)'/%3E%3Cstop offset='0.5' stop-color='rgba(255,255,255,1)'/%3E%3Cstop offset='1' stop-color='rgba(255,255,255,0)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0,3 C25,15 75,15 100,3' stroke='url(%23g2)' stroke-width='4.0' fill='none'/%3E%3Cpath d='M0,6 C25,17 75,17 100,6' stroke='url(%23g1)' stroke-width='7.6' fill='none'/%3E%3Cpath d='M0,10 C25,18 75,18 100,10' stroke='url(%23g2)' stroke-width='4.6' fill='none'/%3E%3C/svg%3E");
+      background-size: 100% 100%; background-repeat: no-repeat; filter: drop-shadow(0 3px 7px rgba(18,40,90,0.6)); pointer-events: none;
+    }
+
+    /* 给下方内容一点呼吸空间以绝对避免重叠 */
+    .top-row .panel .fill-area { margin-top: 6px; }
+    /* glossy highlight line on title */
+    .panel-results h3::before {
+      content: "";
+      position: absolute;
+      left: 10%; right: 10%; top: 5px;
+      height: 3px; border-radius: 3px;
+      background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.85), rgba(255,255,255,0));
+      pointer-events: none;
+      display: block;
+    }
+    .panel h3::before, .panel-parameter h3::before { display: none; content: none; }
+    /* Inner seam line and corner highlights for stronger module separation */
+    .panel::after, .panel-results::after, .panel-parameter::after {
+      content: "";
+      position: absolute;
+      top: 8px; left: 8px; right: 8px; bottom: 8px;
+      border: 1px dashed rgba(185,225,255,0.55);
+      border-radius: 12px;
+      pointer-events: none;
+    }
+    .panel::before, .panel-results::before, .panel-parameter::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background:
+        radial-gradient(14px 14px at 12px 12px, rgba(185,225,255,0.8), rgba(185,225,255,0.0) 70%),
+        radial-gradient(14px 14px at calc(100% - 12px) 12px, rgba(185,225,255,0.8), rgba(185,225,255,0.0) 70%),
+        radial-gradient(14px 14px at 12px calc(100% - 12px), rgba(185,225,255,0.8), rgba(185,225,255,0.0) 70%),
+        radial-gradient(14px 14px at calc(100% - 12px) calc(100% - 12px), rgba(185,225,255,0.8), rgba(185,225,255,0.0) 70%);
+      pointer-events: none;
+    }
+    /* remove leading icons for titles */
+    .panel h3::before, .panel-parameter h3::before, .panel-results h3::before { display: none; content: none; }
+    .fill-area {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      min-height: 0;
+      min-width: 0;
+      border-radius: var(--radius-4);
+      background: var(--color-surface-2);
+      border: 1px dashed rgba(118,171,255,0.45);
+      aspect-ratio: 16 / 9;
+    }
+    .fill-area img, .fill-area video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      background: transparent; /* keep letterbox area semi-transparent like other panels */
+      border-radius: var(--radius-4);
+    }
+    .panel-results {
+      grid-column: 1 / 3; /* span two wide columns */
+      grid-row: 1 / 2;
+      background: var(--color-surface);
+      color: var(--color-text);
+      border-radius: var(--radius-8);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 220px;
+      box-sizing: border-box;
+      padding: 0 var(--space-10);
+      position: relative;
+      border: 3px solid rgba(155,205,255,0.95);
+      box-shadow: var(--shadow-1), 0 0 0 2px rgba(185,225,255,0.7) inset, 0 0 22px rgba(120,180,255,0.35);
+      backdrop-filter: blur(12px) saturate(140%);
+      position: relative;
+    }
+    .panel-results h3 {
+      margin: 8px 12px var(--space-18) 12px; /* inside panel */
+      font-size: 2.2rem;
+      font-weight: 800;
+      width: calc(100% - 24px);
+      text-align: center;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      align-self: center;
+      justify-content: center;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      padding: 0;
+      color: #ffffff;
+      -webkit-text-fill-color: initial; background-image: none; -webkit-background-clip: initial; background-clip: initial;
+      text-shadow: 0 2px 4px rgba(10,20,45,0.6);
+      font-family: "Segoe UI", "微软雅黑", Arial, sans-serif;
+    }
+    /* 顶部细高光线，提升质感 */
+    /* swoosh underline for THROUGHPUT */
+    .panel-results h3::after {
+      content: ""; position: absolute; left: 12px; right: 12px; height: 24px; top: calc(100% - 8px);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='rg1' x1='0' y1='0' x2='100' y2='0' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='rgba(160,220,255,0)'/%3E%3Cstop offset='0.5' stop-color='rgba(160,220,255,1)'/%3E%3Cstop offset='1' stop-color='rgba(160,220,255,0)'/%3E%3C/linearGradient%3E%3ClinearGradient id='rg2' x1='0' y1='0' x2='100' y2='0' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='rgba(255,255,255,0)'/%3E%3Cstop offset='0.5' stop-color='rgba(255,255,255,1)'/%3E%3Cstop offset='1' stop-color='rgba(255,255,255,0)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0,3 C25,15 75,15 100,3' stroke='url(%23rg2)' stroke-width='4.4' fill='none'/%3E%3Cpath d='M0,6 C25,18 75,18 100,6' stroke='url(%23rg1)' stroke-width='8.0' fill='none'/%3E%3Cpath d='M0,10 C25,19 75,19 100,10' stroke='url(%23rg2)' stroke-width='4.8' fill='none'/%3E%3C/svg%3E");
+      background-size: 100% 100%; background-repeat: no-repeat; filter: drop-shadow(0 5px 8px rgba(18,40,90,0.6)); pointer-events: none;
+    }
+    #resultsArea {
+      width: 100%;
+      min-height: 260px;
+      flex: 1; /* fill remaining space under the title */
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--color-surface);
+      border-radius: var(--radius-4);
+      overflow: hidden;
+    }
+    /* Tooltip for chart hover */
+    #chartTooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(8,14,30,0.78);
+      color: #e9f2ff;
+      border: 1px solid rgba(118,171,255,0.7);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+      transform: translate(10px, -40px);
+      white-space: nowrap;
+      display: none;
+      z-index: 3;
+    }
+    table.styled-table {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: 100%;
+      background: var(--table-bg, var(--color-bg));
+      color: var(--color-text);
+      font-size: 0.9375rem;
+      margin: 0;
+      table-layout: fixed;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-6);
+      overflow: hidden;
+    }
+    table.styled-table th, table.styled-table td {
+      border: 1px solid var(--color-border);
+      padding: 10px 14px;
+      text-align: center;
+      letter-spacing: 0.3px;
+      background: var(--table-bg, var(--color-bg));
+    }
+    table.styled-table th {
+      background: var(--table-th-bg, #1a1c22);
+      font-weight: 700;
+    }
+    table.styled-table tr:nth-child(even) td { background: var(--table-row-even-bg, #16181d); }
+    table.styled-table td, table.styled-table th {
+      border-left: none;
+      border-right: none;
+    }
+    table.styled-table tr td:first-child, table.styled-table tr th:first-child {
+      border-left: 1px solid var(--color-border);
+    }
+    table.styled-table tr td:last-child, table.styled-table tr th:last-child {
+      border-right: 1px solid var(--color-border);
+    }
+
+    .left-border {
+      border-left: 1px solid var(--color-border) !important;
+    }
+
+    .visually-hidden {
+      position: absolute !important;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 1200px) {
+      .main { grid-template-rows: minmax(360px, 1fr) 320px; padding: var(--space-24); gap: var(--space-16); }
+    }
+    @media (max-width: 960px) {
+      .main { grid-template-columns: 1fr; grid-template-rows: minmax(360px, 1fr) auto auto; }
+      .panel-results { grid-column: 1; grid-row: 1; }
+      .top-row { grid-column: 1; grid-row: 2; grid-template-columns: 1fr; }
+      .panel-parameter { grid-column: 1; grid-row: 3; }
+    }
+    @media (max-width: 600px) {
+      .main {
+        padding: var(--space-16);
+      }
+      .btns button {
+        width: 100%;
+      }
+      .input-label {
+        width: 96px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="main" role="main">
+    <h1 class="visually-hidden">Network Throughput Simulation Platform</h1>
+    <aside class="panel-parameter" role="complementary">
+      <h3>PARAMETER</h3>
+      <form class="form-vertical">
+  <section class="form-section">
+    <h4 class="section-title">Room Size</h4>
+    <div class="room-group-fields">
+      <label>
+        <span class="input-label">Room Type</span>
+              <select id="RoomType" class="param-select">
+                <option value="type1">Type1</option>
+                <option value="type2">Type2</option>
+              </select>
+      </label>
+      <label>
+        <span class="input-label">Length(m)</span>
+        <input type="number" value="5" id="roomLength" readonly>
+      </label>
+      <label>
+        <span class="input-label">Width(m)</span>
+        <input type="number" value="5" id="roomWidth" readonly>
+      </label>
+      <label>
+        <span class="input-label">Height(m)</span>
+        <input type="number" value="3" id="roomHeight" readonly>
+      </label>
+    </div>
+  </section>
+  <section class="form-section">
+    <h4 class="section-title">Node Number</h4>
+    <div class="room-group-fields">
+      <label>
+        <span class="input-label">WiFi AP</span>
+        <input type="number" value="1" id="wifiNum" readonly>
+      </label>
+      <label>
+        <span class="input-label">LiFi AP</span>
+        <input type="number" value="4" id="ueNum" readonly>
+      </label>
+      <label>
+        <span class="input-label">User</span>
+        <input type="number" value="8" id="userNum" readonly>
+      </label>
+    </div>
+  </section>
+  <div class="btns">
+    <button id="stopBtn" type="button" class="btn-close">Close</button>
+    <button id="startBtn" type="button" class="btn-start">Start</button>
+  </div>
+</form>
+    </aside>
+    <div class="right-area">
+      <div class="top-row">
+        <div class="panel">
+          <h3>Network</h3>
+          <div class="fill-area" id="networkArea"></div>
+        </div>
+        <div class="panel">
+          <h3>Test</h3>
+          <div class="fill-area" id="testArea"></div>
+        </div>
+      </div>
+      <div class="panel-results">
+        <h3>THROUGHPUT</h3>
+        <div id="resultsArea" aria-live="polite"></div>
+      </div>
+    </div>
+  </main>
+  <script>
+
+    const networkType1Img = "pre_3Dtrace.gif";
+    const networkType2Img = "3Dtrace.gif";
+    const testGif = "pre_rate.gif";
+    
+
+    // Timer handles
+    let timers = [];
+    let chartAnimationId = null;
+
+    // Room type configurations
+    const roomConfigs = {
+      type1: {
+        length: 5,
+        width: 5,
+        height: 3,
+        wifiAP: 1,
+        lifiAP: 4,
+        user: 8
+      },
+      type2: {
+        length: 9,
+        width: 9,
+        height: 3,
+        wifiAP: 1,
+        lifiAP: 9,
+        user: 8
+      }
+    };
+
+    // Function to update room parameters based on selected type
+    function updateRoomParameters() {
+      const selectedType = document.getElementById('RoomType').value;
+      const config = roomConfigs[selectedType];
+      
+      document.getElementById('roomLength').value = config.length;
+      document.getElementById('roomWidth').value = config.width;
+      document.getElementById('roomHeight').value = config.height;
+      document.getElementById('wifiNum').value = config.wifiAP;
+      document.getElementById('ueNum').value = config.lifiAP;
+      document.getElementById('userNum').value = config.user;
+    }
+
+    // Add event listener for room type change
+    document.getElementById('RoomType').addEventListener('change', updateRoomParameters);
+
+    // Initialize with default values
+    updateRoomParameters();
+
+    document.getElementById('startBtn').onclick = function() {
+      clearAll();
+      const selectedType = document.getElementById('RoomType').value;
+      if (selectedType === 'type1' || selectedType === 'type2') {
+        const networkImg = selectedType === 'type1' ? networkType1Img : networkType2Img;
+        document.getElementById('networkArea').innerHTML = `<img src="${networkImg}" alt="network">`;
+      } else {
+        document.getElementById('networkArea').innerHTML = '';
+      }
+      document.getElementById('testArea').innerHTML = `<img src="${testGif}" alt="test">`;
+      // Prepare canvas for animated chart
+      const results = document.getElementById('resultsArea');
+      const canvas = document.createElement('canvas');
+      canvas.id = 'chartCanvas';
+      results.innerHTML = '';
+      results.appendChild(canvas);
+      startThroughputChart(canvas, 6000);
+    };
+
+    document.getElementById('stopBtn').onclick = function() {
+      clearAll();
+      // Reset parameter input fields to default type1 values
+      document.getElementById('RoomType').value = 'type1';
+      updateRoomParameters();
+    };
+
+    function clearAll() {
+      document.getElementById('networkArea').innerHTML = '';
+      document.getElementById('testArea').innerHTML = '';
+      document.getElementById('resultsArea').innerHTML = '';
+      timers.forEach(t => clearTimeout(t));
+      timers = [];
+      if (chartAnimationId) cancelAnimationFrame(chartAnimationId);
+      chartAnimationId = null;
+    }
+
+    // Animated chart implementation (no external libs)
+    function startThroughputChart(canvas, durationMs) {
+      const dpr = window.devicePixelRatio || 1;
+      const parent = canvas.parentElement;
+      const resize = () => {
+        const rect = parent.getBoundingClientRect();
+        canvas.width = Math.floor(rect.width * dpr);
+        canvas.height = Math.floor(Math.max(rect.height, 360) * dpr);
+        canvas.style.width = rect.width + 'px';
+        canvas.style.height = Math.max(rect.height, 360) + 'px';
+      };
+      resize();
+      window.addEventListener('resize', resize);
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      // Data
+      const ue = [5, 6, 8, 10, 12];
+      const series = [
+        { key: 'SSS Theoretical', color: '#ff74cf', dash: [], values: [358.205, 352.049, 367.354, 361.732, 359.637] },
+        { key: 'SSS Measured', color: '#ff74cf', dash: [14,10], values: [326.725, 325.165, 344.61, 344.125, 344.875] },
+        { key: 'DO Theoretical', color: '#66ffe2', dash: [], values: [692.764, 750.853, 745.482, 790.918, 797.757] },
+        { key: 'DO Measured', color: '#66ffe2', dash: [14,10], values: [599.695, 650.495, 666.95, 716.17, 726.825] },
+        { key: 'GT Theoretical', color: '#ffe680', dash: [], values: [598.502, 727.717, 785.436, 807.213, 811.267] },
+        { key: 'GT Measured', color: '#ffe680', dash: [14,10], values: [523.075, 636.79, 698.52, 727.41, 737.78] }
+      ];
+
+      // label helpers
+      const labelMap = { SSS: 'Signal Strength Strategy', DO: 'Distributed Optimization', GT: 'Game Theory' };
+      const expandLabel = (key) => {
+        const parts = key.split(' ');
+        const prefix = parts[0];
+        const rest = parts.slice(1).join(' ');
+        return `${(labelMap[prefix] || prefix)} ${rest}`;
+      };
+      // Abbreviated labels for legend/tooltip to avoid overlap inside the chart
+      const shortLabel = (key) => {
+        const parts = key.split(' ');
+        const prefix = parts[0];
+        const rest = parts.slice(1).join(' ');
+        const tm = /^Theoretical/i.test(rest) ? 'T' : 'M';
+        return `${prefix} ${tm}`;
+      };
+
+      const maxRaw = Math.max(...series.flatMap(s => s.values));
+      const yMin = 250; // start from 250 to enlarge curves
+      const yMax = Math.ceil(Math.max(maxRaw, yMin) / 50) * 50; // round up
+
+      // reserve extra top space for a 3-row legend (2 items per row)
+      const padding = { left: 70, right: 30, top: 120, bottom: 60 };
+      const axisX = (x) => {
+        const min = Math.min(...ue), max = Math.max(...ue);
+        return padding.left + (x - min) / (max - min) * (canvas.clientWidth - padding.left - padding.right);
+      };
+      const axisY = (y) => {
+        return canvas.clientHeight - padding.bottom - ((y - yMin) / (yMax - yMin)) * (canvas.clientHeight - padding.top - padding.bottom);
+      };
+
+      // draw one frame (t in [0,1])
+      function drawFrame(t){
+        ctx.setTransform(dpr,0,0,dpr,0,0);
+        ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+
+        // Background grid
+        ctx.save();
+        ctx.strokeStyle = 'rgba(170,210,255,0.5)';
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([4, 6]);
+        const steps = 5; // fewer grid lines to reduce visual noise
+        const yStep = (yMax - yMin) / steps;
+        for (let i = 0; i <= steps; i++) {
+          const y = yMin + i * yStep;
+          const yy = axisY(y);
+          ctx.beginPath(); ctx.moveTo(padding.left, yy); ctx.lineTo(canvas.clientWidth - padding.right, yy); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.98)';
+        ctx.font = '20px "Segoe UI", Arial';
+          ctx.fillText(String(Math.round(y)), 12, yy + 4);
+        }
+        ctx.setLineDash([]);
+        // Axes
+        ctx.strokeStyle = 'rgba(210,230,255,0.95)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(padding.left, padding.top);
+        ctx.lineTo(padding.left, canvas.clientHeight - padding.bottom);
+        ctx.lineTo(canvas.clientWidth - padding.right, canvas.clientHeight - padding.bottom);
+        ctx.stroke();
+
+        // X ticks
+        ctx.fillStyle = 'rgba(255,255,255,0.98)';
+        ctx.font = '21px "Segoe UI", Arial';
+        ue.forEach(u => {
+          const xx = axisX(u);
+          ctx.beginPath(); ctx.moveTo(xx, canvas.clientHeight - padding.bottom); ctx.lineTo(xx, canvas.clientHeight - padding.bottom + 6); ctx.stroke();
+          ctx.fillText(String(u), xx - 6, canvas.clientHeight - padding.bottom + 20);
+        });
+
+        // Lines (subtle two-pass: soft halo + colored stroke)
+        series.forEach(s => {
+          const solidW = s.dash.length ? 3.6 : 5.0; // just slightly thicker than before
+          const haloW  = solidW + 1.0;              // subtle halo
+          // dashed使用直角端点以拉开间隔，实线用圆角
+          ctx.lineCap  = s.dash.length ? 'butt' : 'round';
+          ctx.lineJoin = s.dash.length ? 'miter' : 'round';
+
+          // build path helper
+          const buildPath = () => {
+            ctx.beginPath();
+            ue.forEach((u, i) => {
+              const xx = axisX(u);
+              const yy = axisY(s.values[i]);
+              const cutX = padding.left + t * (canvas.clientWidth - padding.left - padding.right);
+              if (xx > cutX) {
+                if (i === 0) return;
+                const prevX = axisX(ue[i-1]);
+                const prevY = axisY(s.values[i-1]);
+                if (prevX < cutX) {
+                  const ratio = (cutX - prevX) / (xx - prevX);
+                  const midY = prevY + (yy - prevY) * ratio;
+                  if (i === 1) ctx.moveTo(prevX, prevY);
+                  ctx.lineTo(cutX, midY);
+                }
+                return;
+              }
+              if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+            });
+          };
+
+          // halo underlay (soft white glow)
+          ctx.save();
+          ctx.setLineDash(s.dash.length ? s.dash : []); // dashed halo跟随间隔，避免被填满
+          ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+          ctx.shadowColor  = 'rgba(255,255,255,0.35)';
+          ctx.shadowBlur   = 4;
+          ctx.lineWidth    = haloW;
+          buildPath();
+          ctx.stroke();
+          ctx.restore();
+
+          // colored stroke
+          ctx.save();
+          ctx.setLineDash(s.dash);
+          ctx.strokeStyle = s.color;
+          ctx.shadowColor = s.color;
+          ctx.shadowBlur  = 10;
+          ctx.lineWidth   = solidW;
+          // standard composite to preserve color distinction
+          const oldComp = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'source-over';
+          buildPath();
+          ctx.stroke();
+          ctx.globalCompositeOperation = oldComp;
+          ctx.restore();
+        });
+
+        // Legend (six items, full labels) — 2 items/row, 3 rows, compact columns near each other
+        const legendItems = series.map(s => ({ name: expandLabel(s.key), color: s.color, dash: s.dash }));
+        const cols = 2;
+        const rowH = 26;
+        const startY = 30; // distance from canvas top to first legend row
+        ctx.font = '16px "Segoe UI", Arial';
+        const markerLen = 34;
+        const measureBlock = (name) => markerLen + 6 + ctx.measureText(name).width;
+        // compute widest left-column block (items 0,2,4), then place right column just after with a small gap
+        const leftMaxW = Math.max(measureBlock(legendItems[0].name), measureBlock(legendItems[2].name), measureBlock(legendItems[4].name)) + 10; // small padding
+        const colGap = 22; // small gap so the two columns看起来“挨在一起但有一点间隔”
+        const leftX = padding.left;
+        const rightX = leftX + leftMaxW + colGap;
+        legendItems.forEach((item, idx) => {
+          const col = idx % cols;
+          const row = Math.floor(idx / cols);
+          const lx = col === 0 ? leftX : rightX; // both columns左对齐，右列靠近左列
+          const ly = startY + row * rowH;
+
+          ctx.save();
+          ctx.strokeStyle = item.color;
+          ctx.fillStyle = item.color;
+          if (item.dash && item.dash.length) { ctx.setLineDash([12,9]); ctx.lineCap = 'butt'; }
+          else { ctx.setLineDash([]); ctx.lineCap = 'round'; }
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(lx, ly - 6); ctx.lineTo(lx + markerLen, ly - 6); ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = 'rgba(231,240,255,0.95)';
+          ctx.fillText(item.name, lx + markerLen + 6, ly);
+        });
+      }
+
+      // animation
+      const start = performance.now();
+      function animate(now){
+        const t = Math.min(1, (now - start) / durationMs);
+        drawFrame(t);
+        if (t < 1) { chartAnimationId = requestAnimationFrame(animate); }
+        else { enableHover(); }
+      }
+      chartAnimationId = requestAnimationFrame(animate);
+
+      // tooltip + hover
+      function enableHover(){
+        const parent = canvas.parentElement; parent.style.position = 'relative';
+        let tip = parent.querySelector('#chartTooltip');
+        if (!tip){ tip = document.createElement('div'); tip.id = 'chartTooltip'; parent.appendChild(tip); }
+        const minU = Math.min(...ue), maxU = Math.max(...ue);
+        const invAxisX = (px) => {
+          const usable = canvas.clientWidth - padding.left - padding.right;
+          const t = Math.max(0, Math.min(1, (px - padding.left) / usable));
+          return minU + t * (maxU - minU);
+        };
+        const interpolate = (vals, uVal) => {
+          if (uVal <= ue[0]) return vals[0];
+          if (uVal >= ue[ue.length - 1]) return vals[vals.length - 1];
+          let hi = 1; while (hi < ue.length && ue[hi] < uVal) hi++;
+          const lo = hi - 1; const u0 = ue[lo], u1 = ue[hi];
+          const v0 = vals[lo], v1 = vals[hi];
+          const t = (uVal - u0) / (u1 - u0);
+          return v0 + (v1 - v0) * t;
+        };
+        parent.onmousemove = (ev)=>{
+          const rect = canvas.getBoundingClientRect();
+          const mx = ev.clientX - rect.left; const my = ev.clientY - rect.top;
+          const uVal = invAxisX(mx);
+          drawFrame(1);
+          const gx = padding.left + (uVal - minU) / (maxU - minU) * (canvas.clientWidth - padding.left - padding.right);
+          ctx.save();
+          ctx.setLineDash([4,3]);
+          ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+          ctx.beginPath(); ctx.moveTo(gx, padding.top); ctx.lineTo(gx, canvas.clientHeight - padding.bottom); ctx.stroke();
+          ctx.setLineDash([]);
+          series.forEach(s=>{ const val = interpolate(s.values, uVal); ctx.fillStyle = s.color; ctx.beginPath(); ctx.arc(gx, axisY(val), 3, 0, Math.PI*2); ctx.fill(); });
+          ctx.restore();
+
+          tip.style.display = 'block';
+          const parts = series.map(s => {
+            const val = interpolate(s.values, uVal).toFixed(1);
+            const label = shortLabel(s.key); // abbreviated label in tooltip
+            return `<span style=\"color:${s.color}\">${label}: ${val}</span>`;
+          });
+          tip.innerHTML = `UE ${uVal.toFixed(2)} | ` + parts.join(' &nbsp; ');
+          const tipW = tip.offsetWidth || 180;
+          let left = mx + 12; if (mx > canvas.clientWidth - tipW - 20) left = mx - tipW - 12;
+          tip.style.left = left + 'px';
+          tip.style.top = Math.max(10, my - 36) + 'px';
+        };
+        parent.onmouseleave = ()=>{ tip.style.display = 'none'; drawFrame(1); };
+      }
+    }
+  </script>
+</body>
+</html>
